@@ -83,7 +83,12 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .lb.hid,.lb.hid.dim{opacity:0;pointer-events:none}
 .lb.flow{pointer-events:none;background:rgba(10,8,11,.5);font-weight:400;color:#efe6df}
 #route .tag i{margin-right:-2px}
-#route{overflow:hidden}
+#panel,#route{overflow:hidden}
+.pbody{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;margin:0 -6px;padding:0 6px}
+.pnav{flex:none}
+#route .x{position:absolute;top:14px;right:14px;width:38px;height:38px;padding:0;display:grid;place-items:center}
+#route h2{padding-right:40px}
+#dock,#index{transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
 #steps{list-style:none;margin:0 -6px;padding:0 6px;display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 #route .pnav{flex:none}
 #steps button{display:flex;gap:10px;align-items:center;width:100%;min-height:42px;padding:6px 8px;border:0;border-radius:10px;background:none;text-align:left;cursor:pointer;font-size:14.5px;line-height:1.3}
@@ -119,8 +124,11 @@ body.sel .hint,body.moved .hint{opacity:0}
   #index{top:auto;bottom:calc(var(--dockh,170px) + 26px);left:12px;right:12px;width:auto;max-height:none;display:flex;gap:4px;overflow-x:auto;padding:6px;scroll-snap-type:x proximity}
   #index h4{display:none}
   .it{flex:none;width:auto;min-height:38px;scroll-snap-align:start}
-  #panel,#route{top:auto;left:12px;right:12px;width:auto;bottom:calc(var(--dockh,170px) + 26px);max-height:52%;transform:translateY(calc(100% + 260px));padding:18px 18px 12px}
-  #panel h2,#route h2{font-size:32px}
+  #panel,#route{top:auto;left:8px;right:8px;width:auto;bottom:max(8px,env(safe-area-inset-bottom));max-height:47%;transform:translateY(calc(100% + 40px));padding:16px 16px 12px;gap:10px}
+  body.sheet #dock{transform:translateY(calc(100% + 40px));opacity:0;pointer-events:none}
+  body.sheet #index{opacity:0;pointer-events:none}
+  #panel h2,#route h2{font-size:28px}
+  #route .x{top:10px;right:10px}
   #dock{grid-template-columns:minmax(0,1fr)}
   .ctr{justify-content:flex-start;max-width:none}
   .hint{display:none}
@@ -150,13 +158,16 @@ body.sel .hint,body.moved .hint{opacity:0}
 <nav id="index" class="glass" aria-label="Estructuras del corazón"></nav>
 <aside id="panel" class="glass" aria-live="polite">
   <div><h2 id="pName">—</h2><p class="tag"><i id="pDot"></i><span id="pTag"></span></p></div>
+  <div class="pbody">
   <section><h3>Qué hace</h3><p id="pQue"></p></section>
   <section><h3>Cómo lo hace</h3><p id="pProc"></p></section>
   <section><h3>En el ciclo cardiaco</h3><div class="chips" id="pChips"></div><p id="pCiclo"></p></section>
   <section class="dato"><h3>Dato de examen</h3><p id="pDato"></p></section>
+  </div>
   <div class="pnav"><button class="btn pri" id="back">← Vista general</button><button class="btn" id="prev" aria-label="Estructura anterior">‹</button><button class="btn" id="next" aria-label="Estructura siguiente">›</button></div>
 </aside>
 <aside id="route" class="glass" aria-live="polite" aria-label="Recorrido de la sangre">
+  <button class="btn x" id="rClose" aria-label="Cerrar el recorrido">✕</button>
   <div><h2>Recorrido de la sangre</h2><p class="tag"><i class="des"></i>Pobre en oxígeno&nbsp;&nbsp;<i class="oxi"></i>Oxigenada</p></div>
   <ol id="steps"></ol>
   <div class="pnav"><button class="btn" id="rAuto" aria-pressed="false">▶ Enseñar</button><button class="btn" id="rPrev" aria-label="Paso anterior">‹</button><button class="btn pri" id="rNext">Empezar recorrido ›</button></div>
@@ -1204,14 +1215,14 @@ const st = { auto: false, autoT: 0, step: -1, sel: null, hov: null, four: false,
 // ---------- Encuadre: el corazón se centra en el hueco libre de la pantalla ----------
 const view = { L: 0, R: 0, T: 0, B: 170, cur: [0, 0] };
 function freeArea() {
-  const W = innerWidth, H = innerHeight, wide = W > 860, dock = $('#dock').getBoundingClientRect();
-  view.B = H - dock.top + 8; view.T = wide ? 10 : 70;
+  // offsetTop/offsetLeft no cambian con la animación (transform): se calcula con la posición final de cada panel
+  const W = innerWidth, H = innerHeight, wide = W > 860, sheet = !wide && (!!st.sel || st.flow);
+  view.B = sheet ? 8 : H - $('#dock').offsetTop + 8; view.T = wide ? 10 : 70;
   view.L = wide ? $('#index').getBoundingClientRect().right + 8 : 0;
   view.R = 0;
   const side = st.sel ? $('#panel') : st.flow ? $('#route') : null;
   if (side) {
-    const p = side.getBoundingClientRect();
-    if (wide) view.R = W - p.left + 10; else view.B = Math.max(view.B, H - p.top + 10);
+    if (wide) view.R = W - side.offsetLeft + 10; else view.B = Math.max(view.B, H - side.offsetTop + 10);
   } else if (!wide) view.B += 56;
   view.B = Math.min(view.B, H * 0.66);
 }
@@ -1289,7 +1300,7 @@ function fillPanel(s) {
   $('#pQue').textContent = s.que; $('#pProc').textContent = s.proceso; $('#pCiclo').textContent = s.ciclo; $('#pDato').textContent = s.dato;
   $('#pChips').innerHTML = PHASES.map(p => `<span class="chip${s.fases.includes(p.id) ? ' on' : ''}" data-ph="${p.id}">${p.name}</span>`).join('');
   for (const d of document.querySelectorAll('#bar [data-ph]')) d.classList.toggle('mark', s.fases.includes(d.dataset.ph));
-  lastPh = null; $('#panel').scrollTop = 0;
+  lastPh = null; $('#panel .pbody').scrollTop = 0;
 }
 
 // ---------- Interfaz ----------
@@ -1331,6 +1342,7 @@ function buildRoute() {
   $('#steps').innerHTML = ROUTE_STEPS.map((r, i) => `<li data-i="${i}"><button><b class="${r.blood}">${i + 1}</b><span>${r.title}</span></button><small>${r.when}</small><p>${r.text}</p></li>`).join('');
   for (const li of document.querySelectorAll('#steps li')) li.querySelector('button').addEventListener('click', () => { const i = +li.dataset.i; setAuto(false); setStep(st.step === i ? -1 : i); });
   $('#rAuto').addEventListener('click', () => setAuto(!st.auto));
+  $('#rClose').addEventListener('click', () => { setAuto(false); if (st.flow) $('#flow').click(); setStep(-1); });
   $('#rPrev').addEventListener('click', () => { setAuto(false); setStep(Math.max(-1, st.step - 1)); });
   $('#rNext').addEventListener('click', () => { setAuto(false); setStep(st.step >= ROUTE_STEPS.length - 1 ? 0 : st.step + 1); });
 }
@@ -1501,6 +1513,7 @@ function loop() {
   flow.pts.visible = st.flow;
   if (st.playing) ROUTE_U.uTime.value += dtc * 60 / st.bpm;
   $('#route').classList.toggle('on', st.flow && !st.sel);
+  document.body.classList.toggle('sheet', !!st.sel || st.flow);
   routes.forEach((r, i) => {
     const goal = !st.flow ? 0 : st.sel ? 0.25 : st.step < 0 ? 0.6 : i === st.step ? 1 : 0.1;
     r.on += (goal - r.on) * k; r.g.visible = r.on > 0.01;
