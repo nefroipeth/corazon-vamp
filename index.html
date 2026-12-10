@@ -127,6 +127,8 @@ body.sel .hint,body.moved .hint{opacity:0}
   #panel,#route{top:auto;left:8px;right:8px;width:auto;bottom:max(8px,env(safe-area-inset-bottom));max-height:47%;transform:translateY(calc(100% + 40px));padding:16px 16px 12px;gap:10px}
   body.sheet #dock{transform:translateY(calc(100% + 40px));opacity:0;pointer-events:none}
   body.sheet #index{opacity:0;pointer-events:none}
+  header,#credits{transition:opacity .3s}
+  body.sheet header,body.sheet #credits{opacity:0;pointer-events:none}
   #panel h2,#route h2{font-size:28px}
   #route .x{top:10px;right:10px}
   #dock{grid-template-columns:minmax(0,1fr)}
@@ -1217,7 +1219,7 @@ const view = { L: 0, R: 0, T: 0, B: 170, cur: [0, 0] };
 function freeArea() {
   // offsetTop/offsetLeft no cambian con la animación (transform): se calcula con la posición final de cada panel
   const W = innerWidth, H = innerHeight, wide = W > 860, sheet = !wide && (!!st.sel || st.flow);
-  view.B = sheet ? 8 : H - $('#dock').offsetTop + 8; view.T = wide ? 10 : 70;
+  view.B = sheet ? 8 : H - $('#dock').offsetTop + 8; view.T = wide ? 10 : sheet ? 14 : 70;
   view.L = wide ? $('#index').getBoundingClientRect().right + 8 : 0;
   view.R = 0;
   const side = st.sel ? $('#panel') : st.flow ? $('#route') : null;
